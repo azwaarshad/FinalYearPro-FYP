@@ -1,0 +1,445 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  STUDENT
+  MENTOR
+  INDUSTRY
+  ADMIN
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id             Int            @id @default(autoincrement())
+  fullName       String
+  email          String         @unique
+  passwordHash   String
+  role           UserRole
+  approvalStatus ApprovalStatus @default(PENDING)
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  studentProfile  StudentProfile?
+  mentorProfile   MentorProfile?
+  industryProfile IndustryProfile?
+}
+
+model StudentProfile {
+  id     Int @id @default(autoincrement())
+  userId Int @unique
+
+  // Personal Information
+  mobile String?
+
+  // Academic Information
+  university  String?
+  department  String?
+  degree      String?
+  currentYear String?
+  semester    Int?
+  cgpa        Float?
+
+  // Career Preferences
+  primaryInterests  String? @db.Text
+  careerGoal        String? @db.Text
+  preferredWorkType String?
+
+  // Skills and Experience
+  technicalSkills   String? @db.Text
+  skillsToLearn     String? @db.Text
+  projectExperience String? @db.Text
+
+  // Additional Profile Information
+  bio                        String? @db.Text
+  isProfileVisibleToIndustry Boolean @default(false)
+
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relationships
+  user                   User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mentorAssignments      MentorAssignment[]
+  skills                 StudentSkill[]
+  learningGoals          StudentLearningGoal[]
+  careerMilestones       CareerMilestone[]
+  careerTasks            CareerTask[]
+  projects               StudentProject[]
+  internships            StudentInternship[]
+  resumeProfile          ResumeProfile?
+  feedbacks              MentorFeedback[]
+  notifications          Notification[]
+  interviews             MockInterview[]
+  internshipApplications InternshipApplication[]
+  projectParticipations  ProjectParticipation[]
+}
+
+model MentorProfile {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique
+  designation String?
+  department  String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  assignedStudents MentorAssignment[]
+  feedbacks        MentorFeedback[]
+}
+
+model IndustryProfile {
+  id           Int     @id @default(autoincrement())
+  userId       Int     @unique
+  companyName  String?
+  industryType String?
+  website      String?
+  description  String? @db.Text
+
+  // Contact Information
+  contactPhone String?
+
+  // Notification Preferences
+  notifyInternshipApplications Boolean @default(true)
+  notifyProjectSubmissions     Boolean @default(true)
+  notifyStudentMatching        Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  industryInternships IndustryInternship[]
+  industryProjects    IndustryProject[]
+  notifications       Notification[]
+}
+
+model MentorAssignment {
+  id               Int      @id @default(autoincrement())
+  mentorProfileId  Int
+  studentProfileId Int
+  assignedAt       DateTime @default(now())
+
+  mentor  MentorProfile  @relation(fields: [mentorProfileId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([mentorProfileId, studentProfileId])
+}
+
+model StudentSkill {
+  id               Int      @id @default(autoincrement())
+  studentProfileId Int
+  name             String
+  category         String
+  level            String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([studentProfileId, name])
+}
+
+model StudentLearningGoal {
+  id               Int      @id @default(autoincrement())
+  studentProfileId Int
+  name             String
+  createdAt        DateTime @default(now())
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([studentProfileId, name])
+}
+
+model CareerMilestone {
+  id               Int       @id @default(autoincrement())
+  studentProfileId Int
+  title            String
+  semester         Int?
+  targetDate       DateTime?
+  description      String?   @db.Text
+  completed        Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  tasks          CareerTask[]
+}
+
+model CareerTask {
+  id               Int       @id @default(autoincrement())
+  studentProfileId Int
+  milestoneId      Int?
+  title            String
+  frequency        String    @default("Weekly")
+  dueDate          DateTime?
+  completed        Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  studentProfile StudentProfile   @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  milestone      CareerMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+}
+
+model StudentProject {
+  id               Int       @id @default(autoincrement())
+  studentProfileId Int
+  title            String
+  category         String
+  description      String    @db.Text
+  technologies     String    @db.Text
+  status           String    @default("In Progress")
+  githubLink       String?
+  liveLink         String?
+  startDate        DateTime?
+  completionDate   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+}
+
+model StudentInternship {
+  id               Int       @id @default(autoincrement())
+  studentProfileId Int
+  company          String
+  role             String
+  location         String?
+  workType         String    @default("On-site")
+  applicationDate  DateTime?
+  deadline         DateTime?
+  status           String    @default("Interested")
+  description      String?   @db.Text
+  applicationLink  String?   @db.Text
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+}
+
+model ResumeProfile {
+  id               Int @id @default(autoincrement())
+  studentProfileId Int @unique
+
+  fullName String
+  email    String
+  phone    String?
+  location String?
+  headline String? @db.Text
+  summary  String? @db.Text
+
+  linkedIn  String?
+  github    String?
+  portfolio String?
+
+  resumeFileName String?
+  resumeFilePath String?
+  resumeFileType String?
+  resumeFileSize Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  studentProfile StudentProfile        @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  education      ResumeEducation[]
+  experience     ResumeExperience[]
+  certifications ResumeCertification[]
+}
+
+model ResumeEducation {
+  id              Int      @id @default(autoincrement())
+  resumeProfileId Int
+  institution     String
+  degree          String
+  startYear       Int?
+  endYear         Int?
+  details         String?  @db.Text
+  createdAt       DateTime @default(now())
+
+  resumeProfile ResumeProfile @relation(fields: [resumeProfileId], references: [id], onDelete: Cascade)
+}
+
+model ResumeExperience {
+  id              Int       @id @default(autoincrement())
+  resumeProfileId Int
+  organization    String
+  position        String
+  startDate       DateTime?
+  endDate         DateTime?
+  description     String?   @db.Text
+  createdAt       DateTime  @default(now())
+
+  resumeProfile ResumeProfile @relation(fields: [resumeProfileId], references: [id], onDelete: Cascade)
+}
+
+model ResumeCertification {
+  id              Int       @id @default(autoincrement())
+  resumeProfileId Int
+  name            String
+  issuer          String?
+  issueDate       DateTime?
+  credentialLink  String?   @db.Text
+  createdAt       DateTime  @default(now())
+
+  resumeProfile ResumeProfile @relation(fields: [resumeProfileId], references: [id], onDelete: Cascade)
+}
+
+model MentorFeedback {
+  id               Int @id @default(autoincrement())
+  mentorProfileId  Int
+  studentProfileId Int
+
+  category         String
+  feedback         String  @db.Text
+  recommendedSteps String? @db.Text
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  mentor  MentorProfile  @relation(fields: [mentorProfileId], references: [id], onDelete: Cascade)
+  student StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+}
+
+model Notification {
+  id                Int  @id @default(autoincrement())
+  studentProfileId  Int?
+  industryProfileId Int?
+
+  title     String
+  message   String   @db.Text
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  student  StudentProfile?  @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  industry IndustryProfile? @relation(fields: [industryProfileId], references: [id], onDelete: Cascade)
+
+  @@index([studentProfileId])
+  @@index([industryProfileId])
+  @@index([isRead])
+}
+
+model MockInterview {
+  id               Int @id @default(autoincrement())
+  studentProfileId Int
+
+  jobRole        String
+  interviewType  String
+  difficulty     String
+  totalQuestions Int    @default(5)
+
+  status          String  @default("IN_PROGRESS")
+  totalScore      Float?
+  overallFeedback String? @db.Text
+
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+
+  student   StudentProfile      @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+  questions InterviewQuestion[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model InterviewQuestion {
+  id          Int @id @default(autoincrement())
+  interviewId Int
+
+  question        String  @db.Text
+  answer          String? @db.Text
+  score           Float?
+  evaluation      String? @db.Text
+  improvementTips String? @db.Text
+
+  createdAt DateTime @default(now())
+
+  interview MockInterview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+}
+
+model IndustryInternship {
+  id                Int       @id @default(autoincrement())
+  industryProfileId Int
+  title             String
+  department        String
+  location          String?
+  workType          String
+  duration          String?
+  deadline          DateTime?
+  description       String    @db.Text
+  skills            String?   @db.Text
+  applicationLink   String?   @db.Text
+  status            String    @default("PUBLISHED")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  industry     IndustryProfile         @relation(fields: [industryProfileId], references: [id], onDelete: Cascade)
+  applications InternshipApplication[]
+
+  @@index([industryProfileId])
+  @@index([status])
+}
+
+model InternshipApplication {
+  id               Int      @id @default(autoincrement())
+  internshipId     Int
+  studentProfileId Int
+  status           String   @default("PENDING")
+  coverLetter      String?  @db.Text
+  appliedAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  internship IndustryInternship @relation(fields: [internshipId], references: [id], onDelete: Cascade)
+  student    StudentProfile     @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([internshipId, studentProfileId])
+  @@index([studentProfileId])
+}
+
+model IndustryProject {
+  id                Int       @id @default(autoincrement())
+  industryProfileId Int
+  title             String
+  category          String
+  duration          String?
+  deadline          DateTime?
+  description       String    @db.Text
+  requirements      String    @db.Text
+  technologies      String?   @db.Text
+  deliverables      String?   @db.Text
+  difficulty        String?
+  status            String    @default("PUBLISHED")
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  industry       IndustryProfile        @relation(fields: [industryProfileId], references: [id], onDelete: Cascade)
+  participations ProjectParticipation[]
+
+  @@index([industryProfileId])
+  @@index([status])
+}
+
+model ProjectParticipation {
+  id               Int      @id @default(autoincrement())
+  projectId        Int
+  studentProfileId Int
+  status           String   @default("INTERESTED")
+  message          String?  @db.Text
+  appliedAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  project IndustryProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  student StudentProfile  @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([projectId, studentProfileId])
+  @@index([studentProfileId])
+}

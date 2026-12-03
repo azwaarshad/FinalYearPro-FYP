@@ -5,6 +5,7 @@ import {
   OnModuleInit,
   OnModuleDestroy,
 } from '@nestjs/common';
+
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import { PrismaClient } from '../../generated/prisma/client.js';
 
@@ -16,6 +17,10 @@ const adapter = new PrismaMariaDb({
   user: decodeURIComponent(databaseUrl.username),
   password: decodeURIComponent(databaseUrl.password),
   database: databaseUrl.pathname.slice(1),
+
+  // TiDB Cloud requires encrypted connections
+  ssl: true,
+
   connectionLimit: 5,
   allowPublicKeyRetrieval: true,
 });

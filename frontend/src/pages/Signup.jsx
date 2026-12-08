@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import axios from 'axios'
+import api from '../services/api'
 import {
   GraduationCap,
   User,
@@ -171,10 +171,7 @@ function Signup() {
         })
       }
 
-      const response = await axios.post(
-        'http://localhost:3000/auth/signup',
-        signupData
-      )
+      const response = await api.post('/auth/signup', signupData)
 
       if (form.role === 'STUDENT') {
         sessionStorage.setItem(

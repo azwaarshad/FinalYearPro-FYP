@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import axios from 'axios'
+import api from '../services/api'
 import {
   GraduationCap,
   Mail,
@@ -46,13 +46,10 @@ function Login() {
     setLoading(true)
 
     try {
-      const response = await axios.post(
-        'http://localhost:3000/auth/login',
-        {
-          email: form.email.trim(),
-          password: form.password
-        }
-      )
+      const response = await api.post('/auth/login', {
+  email: form.email.trim(),
+  password: form.password
+})
 
       // Save authentication information
       sessionStorage.setItem(
